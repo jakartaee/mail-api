@@ -429,8 +429,7 @@ public class ParameterList {
                                 charset = vv.charset;
                             } else {
                                 if (charset == null) {
-                                    // should never happen
-                                    multisegmentNames.remove(name);
+                                    it.remove();
                                     break;
                                 }
                             }
