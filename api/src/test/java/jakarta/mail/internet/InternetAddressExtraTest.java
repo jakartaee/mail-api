@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 2023 Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2026 Oracle and/or its affiliates. All rights reserved.
  *
  * This program and the accompanying materials are made available under the
  * terms of the Eclipse Public License v. 2.0, which is available at
@@ -56,6 +56,46 @@ public class InternetAddressExtraTest {
     public void testNewlineInLocalWithWhitespace() throws Exception {
         InternetAddress ia =
                 new InternetAddress("\"test\r\n foo\"@example.com", "test");
+        ia.validate();
+        // success!
+    }
+
+    @Test
+    public void testEscapedNewlineInLocal() throws Exception {
+        InternetAddress ia =
+                new InternetAddress("\"test\\\nfoo\"@example.com", "test");
+        try {
+            ia.validate();
+            fail("validation succeeded");
+        } catch (AddressException ex) {
+            // success!
+        }
+    }
+
+    @Test
+    public void testEscapedTabInLocal() throws Exception {
+        InternetAddress ia =
+                new InternetAddress("\"test\\\tfoo\"@example.com", "test");
+        ia.validate();
+        // success!
+    }
+
+    @Test
+    public void testNewlineInRouteAddr() throws Exception {
+        InternetAddress ia =
+                new InternetAddress("@foo\nbar:test@example.com", "test");
+        try {
+            ia.validate();
+            fail("validation succeeded");
+        } catch (AddressException ex) {
+            // success!
+        }
+    }
+
+    @Test
+    public void testRouteAddr() throws Exception {
+        InternetAddress ia =
+                new InternetAddress("@foo.example:test@example.com", "test");
         ia.validate();
         // success!
     }
