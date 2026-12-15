@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 2025 Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2026 Oracle and/or its affiliates. All rights reserved.
  *
  * This program and the accompanying materials are made available under the
  * terms of the Eclipse Public License v. 2.0, which is available at
@@ -1017,7 +1017,9 @@ public class MimeUtility {
      * sets of delimiters - MIME and RFC 822. <p>
      *
      * This method is typically used during the generation of
-     * RFC 822 and MIME header fields.
+     * RFC 822 and MIME header fields. A line break in the word is
+     * turned into a header continuation, since a bare CR or LF would
+     * otherwise end the header field the word is written into.
      *
      * @param word     word to be quoted
      * @param specials the set of special characters
@@ -1055,7 +1057,12 @@ public class MimeUtility {
                     lastc = cc;
                 }
                 sb.append('"');
-                return sb.toString();
+                /*
+                 * The backslash above doesn't keep a CR or LF from ending
+                 * the header field, so run the result through makesafe to
+                 * turn any line break into a continuation.
+                 */
+                return makesafe(sb);
             } else if (c < 040 || (c >= 0177 && !allowUtf8) ||
                     specials.indexOf(c) >= 0)
                 // These characters cause the string to be quoted
@@ -1087,8 +1094,9 @@ public class MimeUtility {
      * @since JavaMail 1.4
      */
     public static String fold(int used, String s) {
+        // mail.mime.foldtext turns off wrapping, not the line break check
         if (!foldText)
-            return s;
+            return makesafe(s);
 
         int end;
         char c;
