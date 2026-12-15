@@ -57,6 +57,21 @@ public class ParameterListTest {
     }
 
     /**
+     * Test that encoded continuations without a charset are handled as
+     * orphan segments, even when more than one parameter is affected.
+     */
+    @Test
+    public void testEncodedContinuationsWithoutCharset() throws Exception {
+        ParameterList parameters = new ParameterList(
+                "; filename*0=report; filename*1*=.pdf"
+                + "; title*0=meeting; title*1*=notes");
+        assertEquals("report", parameters.get("filename"));
+        assertEquals(".pdf", parameters.get("filename*1"));
+        assertEquals("meeting", parameters.get("title"));
+        assertEquals("notes", parameters.get("title*1"));
+    }
+
+    /**
      * Test that a long parameter that's set programmatically is split
      * into segments.
      */
