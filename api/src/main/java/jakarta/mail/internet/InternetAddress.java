@@ -1278,6 +1278,16 @@ public class InternetAddress extends Address implements Cloneable {
                     break;
                 }
             }
+            /*
+             * The local-part scan below starts after the route, so the
+             * route domains are never looked at.  Check them here for
+             * the control characters that scan would have rejected.
+             */
+            for (i = 0; i < start; i++) {
+                if (isControl(addr.charAt(i)))
+                    throw new AddressException(
+                            "Route-addr contains control character", addr);
+            }
         }
 
         /*
@@ -1296,8 +1306,18 @@ public class InternetAddress extends Address implements Cloneable {
             c = addr.charAt(i);
             // a quoted-pair is only supposed to occur inside a quoted string,
             // but some people use it outside so we're more lenient
-            if (c == '\\' || lastc == '\\')
+            if (c == '\\' || lastc == '\\') {
+                /*
+                 * A quoted-pair escapes a printable character or a space
+                 * or tab, never a control character, so don't let the
+                 * backslash carry a CR, LF or NUL past the checks below.
+                 */
+                if (lastc == '\\' && isControl(c))
+                    throw new AddressException(
+                            "Local address contains control or whitespace",
+                            addr);
                 continue;
+            }
             if (c == '"') {
                 if (inquote) {
                     // peek ahead, next char must be "@"
@@ -1458,6 +1478,17 @@ public class InternetAddress extends Address implements Cloneable {
                 throw ae;
             }
         }
+    }
+
+    /**
+     * Is this a control character that must never appear anywhere in an
+     * address?  These are the characters that let an address that passed
+     * validation break out of the header field or SMTP command it is
+     * later written to.  Tab is excluded; it's legal whitespace inside a
+     * quoted string.
+     */
+    private static boolean isControl(char c) {
+        return (c < 040 && c != '\t') || c == 0177;
     }
 
     /**
