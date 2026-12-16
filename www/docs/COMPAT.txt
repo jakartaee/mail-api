@@ -18,6 +18,17 @@
     3. Resource / memory management
     Because finalizers are removed, users must more explicitly manage resources: ensure streams, folders, other resources are closed properly. Do not rely on garbage collection / finalization to clean up.
 
+    Ordering of trace headers in InternetHeaders
+
+    InternetHeaders.addHeader now treats the Delivered-To header (RFC 9228)
+    as a trace header, like Received. Each new Received or Delivered-To
+    header is inserted above any existing header of either name, below a
+    possible Return-Path header. Previously, Delivered-To was added near the
+    end of the headers like any other header, and a new Received header was
+    inserted only above the existing Received headers, so it could end up
+    below an existing Delivered-To header. Applications that depend on the
+    previous position of these headers may see a different order.
+
 -- Jakarta Mail 2.1.4 --
 
 - Resource Loading Order
