@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2009, 2023 Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2009, 2026 Oracle and/or its affiliates. All rights reserved.
  *
  * This program and the accompanying materials are made available under the
  * terms of the Eclipse Public License v. 2.0, which is available at
@@ -57,6 +57,21 @@ public class ParameterListTest {
     }
 
     /**
+     * Test that encoded continuations without a charset are handled as
+     * orphan segments, even when more than one parameter is affected.
+     */
+    @Test
+    public void testEncodedContinuationsWithoutCharset() throws Exception {
+        ParameterList parameters = new ParameterList(
+                "; filename*0=report; filename*1*=.pdf"
+                + "; title*0=meeting; title*1*=notes");
+        assertEquals("report", parameters.get("filename"));
+        assertEquals(".pdf", parameters.get("filename*1"));
+        assertEquals("meeting", parameters.get("title"));
+        assertEquals("notes", parameters.get("title*1"));
+    }
+
+    /**
      * Test that a long parameter that's set programmatically is split
      * into segments.
      */
@@ -70,5 +85,19 @@ public class ParameterListTest {
         String pls = pl.toString();
         assertTrue(pls.indexOf("p*0=") >= 0);
         assertTrue(pls.indexOf("p*1=") >= 0);
+    }
+
+    /**
+     * Test that a line break in a parameter value can't end the header
+     * field and start a new one.
+     */
+    @Test
+    public void testValueWithLineBreak() throws Exception {
+        ParameterList pl = new ParameterList();
+        pl.set("filename", "a.txt\r\nBcc: attacker@example.com");
+        String[] lines = pl.toString(21).split("\r\n", -1);
+        for (int i = 1; i < lines.length; i++)
+            assertTrue("line " + i + " is not a continuation: " + lines[i],
+                    lines[i].startsWith(" ") || lines[i].startsWith("\t"));
     }
 }

@@ -15,7 +15,7 @@ name: Update web site
 on:
   # Runs on pushes targeting the default branch
   push:
-    branches: ["master"]
+    branches: ["main"]
     paths:
       - 'doc/**'
       - 'www/**'

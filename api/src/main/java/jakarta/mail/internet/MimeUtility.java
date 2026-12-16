@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 2025 Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2026 Oracle and/or its affiliates. All rights reserved.
  *
  * This program and the accompanying materials are made available under the
  * terms of the Eclipse Public License v. 2.0, which is available at
@@ -1017,7 +1017,9 @@ public class MimeUtility {
      * sets of delimiters - MIME and RFC 822. <p>
      *
      * This method is typically used during the generation of
-     * RFC 822 and MIME header fields.
+     * RFC 822 and MIME header fields. A line break in the word is
+     * turned into a header continuation, since a bare CR or LF would
+     * otherwise end the header field the word is written into.
      *
      * @param word     word to be quoted
      * @param specials the set of special characters
@@ -1055,7 +1057,12 @@ public class MimeUtility {
                     lastc = cc;
                 }
                 sb.append('"');
-                return sb.toString();
+                /*
+                 * The backslash above doesn't keep a CR or LF from ending
+                 * the header field, so run the result through makesafe to
+                 * turn any line break into a continuation.
+                 */
+                return makesafe(sb);
             } else if (c < 040 || (c >= 0177 && !allowUtf8) ||
                     specials.indexOf(c) >= 0)
                 // These characters cause the string to be quoted
@@ -1087,8 +1094,9 @@ public class MimeUtility {
      * @since JavaMail 1.4
      */
     public static String fold(int used, String s) {
+        // mail.mime.foldtext turns off wrapping, not the line break check
         if (!foldText)
-            return s;
+            return makesafe(s);
 
         int end;
         char c;
@@ -1107,11 +1115,12 @@ public class MimeUtility {
 
         // have to actually fold the string
         StringBuilder sb = new StringBuilder(s.length() + 4);
+        int currentIndex = 0;
         char lastc = 0;
-        while (used + s.length() > 76) {
+        while (used + (s.length() - currentIndex) > 76) {
             int lastspace = -1;
-            for (int i = 0; i < s.length(); i++) {
-                if (lastspace != -1 && used + i > 76)
+            for (int i = currentIndex; i < s.length(); i++) {
+                if (lastspace != -1 && used + (i - currentIndex) > 76)
                     break;
                 c = s.charAt(i);
                 if (c == ' ' || c == '\t')
@@ -1121,19 +1130,19 @@ public class MimeUtility {
             }
             if (lastspace == -1) {
                 // no space, use the whole thing
-                sb.append(s);
-                s = "";
-                used = 0;
+                sb.append(s, currentIndex, s.length());
+                currentIndex = s.length();
                 break;
             }
-            sb.append(s, 0, lastspace);
+            sb.append(s, currentIndex, lastspace);
             sb.append("\r\n");
             lastc = s.charAt(lastspace);
             sb.append(lastc);
-            s = s.substring(lastspace + 1);
+            currentIndex = lastspace + 1;
             used = 1;
         }
-        sb.append(s);
+        if (currentIndex < s.length())
+            sb.append(s, currentIndex, s.length());
         return makesafe(sb);
     }
 
