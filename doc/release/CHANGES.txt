@@ -33,6 +33,7 @@ E  818 Change getSize() return type from int to long
 E  842 Handle Devanagari and other Indic code points in domains
 E  881 Prevent header injection via line breaks in MimeUtility.quote
 E  875 Avoid repeated suffix copies in MimeUtility.fold
+E  873 Support for RFC 9228: Delivered-To header ordering in InternetHeaders
 
       CHANGES IN THE 2.1.5 RELEASE
       ----------------------------
