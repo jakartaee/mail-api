@@ -1587,6 +1587,9 @@ public class MimeUtility {
         int len;
         int block = 4096;
         int linelen = 0;
+        // the previous byte, needed to pair up CR and LF; it has to live
+        // outside the read loop because a CRLF can straddle two reads
+        int lastb = 0;
         boolean longLine = false, badEOL = false;
         boolean checkEOL = encodeEolStrict && breakOnNonAscii;
         byte[] buf = null;
@@ -1598,7 +1601,6 @@ public class MimeUtility {
             try {
                 if ((len = is.read(buf, 0, block)) == -1)
                     break;
-                int lastb = 0;
                 for (int i = 0; i < len; i++) {
                     // The '&' operator automatically causes b[i] to
                     // be promoted to an int, and we mask out the higher
