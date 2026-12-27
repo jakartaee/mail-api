@@ -21,6 +21,8 @@ import java.util.Properties;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 
 public class SessionTest {
 
@@ -29,6 +31,48 @@ public class SessionTest {
         Session session = Session.getInstance(new Properties());
         Provider provider = session.getProvider("test");
         assertEquals(Jakarta.class.getName(), provider.getClassName());
+    }
+
+    /**
+     * A saved password is only returned for the host it was saved for,
+     * not for another host name that resolves to the same address.
+     */
+    @Test
+    public void passwordNotSharedByAddress() {
+        Session session = Session.getInstance(new Properties());
+        session.setPasswordAuthentication(new URLName("imap://alice@localhost"),
+                new PasswordAuthentication("alice", "s3cret"));
+
+        assertNull(session.getPasswordAuthentication(
+                new URLName("imap://alice@127.0.0.1")));
+        // the same address written as a decimal literal
+        assertNull(session.getPasswordAuthentication(
+                new URLName("imap://alice@2130706433")));
+    }
+
+    /**
+     * The host name is still matched without regard to case, and the
+     * other fields of the URLName still select the entry.
+     */
+    @Test
+    public void passwordMatchedByHostName() {
+        Session session = Session.getInstance(new Properties());
+        URLName url = new URLName("imap://alice@mail.example.com");
+        session.setPasswordAuthentication(url,
+                new PasswordAuthentication("alice", "s3cret"));
+
+        assertNotNull(session.getPasswordAuthentication(url));
+        assertNotNull(session.getPasswordAuthentication(
+                new URLName("imap://alice@MAIL.EXAMPLE.COM")));
+        assertNull(session.getPasswordAuthentication(
+                new URLName("imap://bob@mail.example.com")));
+        assertNull(session.getPasswordAuthentication(
+                new URLName("imap://alice@mail.example.com:143")));
+        assertNull(session.getPasswordAuthentication(
+                new URLName("smtp://alice@mail.example.com")));
+
+        session.setPasswordAuthentication(url, null);
+        assertNull(session.getPasswordAuthentication(url));
     }
 
     public static class Jakarta extends Store {

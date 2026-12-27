@@ -38,6 +38,7 @@ import java.util.HashMap;
 import java.util.Hashtable;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
 import java.util.ServiceLoader;
@@ -211,7 +212,7 @@ public final class Session {
     private final StreamProvider streamProvider;
     private final Properties props;
     private final Authenticator authenticator;
-    private final Hashtable<URLName, PasswordAuthentication> authTable
+    private final Hashtable<String, PasswordAuthentication> authTable
             = new Hashtable<>();
     private boolean debug = false;
     private PrintStream out;            // debug output stream
@@ -856,27 +857,60 @@ public final class Session {
      * <p>
      * This is normally used only by the store or transport implementations
      * to allow authentication information to be shared among multiple
-     * uses of a session.
+     * uses of a session.  The entry is matched on the host name in the
+     * URLName, not on the address that the host name resolves to.
      *
      * @param url the URLName
      * @param pw  the PasswordAuthentication to save
      */
     public void setPasswordAuthentication(URLName url, PasswordAuthentication pw) {
         if (pw == null)
-            authTable.remove(url);
+            authTable.remove(authKey(url));
         else
-            authTable.put(url, pw);
+            authTable.put(authKey(url), pw);
     }
 
     /**
      * Return any saved PasswordAuthentication for this (store or transport)
      * URLName.  Normally used only by store or transport implementations.
+     * The entry is matched on the host name in the URLName, not on the
+     * address that the host name resolves to.
      *
      * @param url the URLName
      * @return the PasswordAuthentication corresponding to the URLName
      */
     public PasswordAuthentication getPasswordAuthentication(URLName url) {
-        return authTable.get(url);
+        return authTable.get(authKey(url));
+    }
+
+    /*
+     * The key under which a PasswordAuthentication is saved for a URLName.
+     * URLName.equals and URLName.hashCode consider two hosts to be the same
+     * when the names resolve to the same IP address, so using a URLName as
+     * the key hands the password saved for one host to a different host that
+     * happens to share its address.  This compares the same fields that
+     * URLName.equals compares, minus the password, but on the host name
+     * itself.  Each String is length prefixed so that no value can be
+     * confused with a missing one.
+     */
+    private static String authKey(URLName url) {
+        StringBuilder sb = new StringBuilder();
+        appendKeyField(sb, url.getProtocol());
+        appendKeyField(sb, url.getUsername());
+        String host = url.getHost();
+        appendKeyField(sb,
+                host == null ? null : host.toLowerCase(Locale.ENGLISH));
+        sb.append(url.getPort()).append('\n');
+        // URLName.equals treats a missing file and an empty file as the same
+        String file = url.getFile();
+        appendKeyField(sb, file == null ? "" : file);
+        return sb.toString();
+    }
+
+    private static void appendKeyField(StringBuilder sb, String s) {
+        if (s != null)
+            sb.append(s.length()).append(':').append(s);
+        sb.append('\n');
     }
 
     /**
