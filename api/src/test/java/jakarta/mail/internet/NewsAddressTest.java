@@ -16,9 +16,11 @@
 
 package jakarta.mail.internet;
 
+import jakarta.mail.Address;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 
 /**
  * Test the NewsAddress class.
@@ -33,5 +35,28 @@ public class NewsAddressTest {
         assertEquals(a, a);    // bug 6365
         a = new NewsAddress("net.unix");
         assertEquals(a, a);
+    }
+
+    /**
+     * The setter has to agree with the constructor, which removes
+     * whitespace so that a line break in the name can't end the
+     * Newsgroups header field.
+     */
+    @Test
+    public void testSetNewsgroupRemovesWhitespace() throws Exception {
+        String ng = "misc.test\r\nBcc: victim@example.com";
+        NewsAddress a = new NewsAddress();
+        a.setNewsgroup(ng);
+        assertEquals(new NewsAddress(ng).getNewsgroup(), a.getNewsgroup());
+        String header = NewsAddress.toString(new Address[]{a});
+        assertEquals(-1, header.indexOf('\r'));
+        assertEquals(-1, header.indexOf('\n'));
+    }
+
+    @Test
+    public void testSetNewsgroupNull() throws Exception {
+        NewsAddress a = new NewsAddress("net.unix");
+        a.setNewsgroup(null);
+        assertNull(a.getNewsgroup());
     }
 }
