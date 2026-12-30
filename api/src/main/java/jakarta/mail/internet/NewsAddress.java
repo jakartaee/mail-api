@@ -87,7 +87,11 @@ public class NewsAddress extends Address {
      * @param newsgroup the newsgroup
      */
     public void setNewsgroup(String newsgroup) {
-        this.newsgroup = newsgroup;
+        // see the comment in the constructor; a newsgroup name can't
+        // contain whitespace, and a line break in one would end the
+        // Newsgroups header field it's written into
+        this.newsgroup = newsgroup == null ? null :
+                newsgroup.replaceAll("\\s+", "");
     }
 
     /**
