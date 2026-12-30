@@ -100,4 +100,34 @@ public class ParameterListTest {
             assertTrue("line " + i + " is not a continuation: " + lines[i],
                     lines[i].startsWith(" ") || lines[i].startsWith("\t"));
     }
+
+    /**
+     * Test that an RFC 2231 escape can't decode to a line break.
+     */
+    @Test
+    public void testEncodedValueLineBreak() throws Exception {
+        ParameterList pl = new ParameterList(
+                "; filename*=utf-8''report%0D%0AX-Evil%3A%20yes.txt");
+        assertEquals("report%0D%0AX-Evil: yes.txt", pl.get("filename"));
+    }
+
+    /**
+     * Test that an RFC 2231 escape can't decode to a line break when the
+     * value arrives in segments.
+     */
+    @Test
+    public void testEncodedSegmentsLineBreak() throws Exception {
+        ParameterList pl = new ParameterList(
+                "; boundary*0*=utf-8''zz%0D; boundary*1*=%0A--inner");
+        assertEquals("zz%0D%0A--inner", pl.get("boundary"));
+    }
+
+    /**
+     * Test that the escapes a value does need are still decoded.
+     */
+    @Test
+    public void testEncodedValueDecoded() throws Exception {
+        ParameterList pl = new ParameterList("; filename*=utf-8''caf%C3%A9.txt");
+        assertEquals("caf\u00e9.txt", pl.get("filename"));
+    }
 }
