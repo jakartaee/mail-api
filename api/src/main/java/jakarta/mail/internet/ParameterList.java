@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 2023 Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2026 Oracle and/or its affiliates. All rights reserved.
  *
  * This program and the accompanying materials are made available under the
  * terms of the Eclipse Public License v. 2.0, which is available at
@@ -848,8 +848,22 @@ public class ParameterList {
             if (c == '%') {
                 try {
                     String hex = value.substring(i + 1, i + 3);
-                    c = (char) Integer.parseInt(hex, 16);
-                    i += 2;
+                    char dc = (char) Integer.parseInt(hex, 16);
+                    /*
+                     * The charset name and the escapes are themselves
+                     * ASCII, so an encoded value is always written in an
+                     * ASCII compatible charset and a %0D or %0A can only
+                     * be a line break, never part of a character.  Leave
+                     * it undecoded, like any other escape we can't use.
+                     */
+                    if (dc == '\r' || dc == '\n') {
+                        if (decodeParametersStrict)
+                            throw new ParseException(
+                                    "Line break in encoded value: " + value);
+                    } else {
+                        c = dc;
+                        i += 2;
+                    }
                 } catch (NumberFormatException | StringIndexOutOfBoundsException ex) {
                     if (decodeParametersStrict)
                         throw new ParseException(ex.toString());
@@ -879,8 +893,16 @@ public class ParameterList {
             if (c == '%') {
                 try {
                     String hex = value.substring(i + 1, i + 3);
-                    c = (char) Integer.parseInt(hex, 16);
-                    i += 2;
+                    char dc = (char) Integer.parseInt(hex, 16);
+                    // same line break check as the other decodeBytes
+                    if (dc == '\r' || dc == '\n') {
+                        if (decodeParametersStrict)
+                            throw new ParseException(
+                                    "Line break in encoded value: " + value);
+                    } else {
+                        c = dc;
+                        i += 2;
+                    }
                 } catch (NumberFormatException | StringIndexOutOfBoundsException ex) {
                     if (decodeParametersStrict)
                         throw new ParseException(ex.toString());
