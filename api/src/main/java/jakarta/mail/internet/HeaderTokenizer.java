@@ -418,7 +418,7 @@ public class HeaderTokenizer {
                     (c != '\t') && (c != '\r') && (c != '\n'))
                 break;
         }
-        if (i <= 0)
+        if (i < 0)
             return "";
         else
             return s.substring(0, i + 1);
